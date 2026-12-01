@@ -69,10 +69,6 @@ All tunable parameters live in `config.yaml`:
 | Model | Role |
 |-------|------|
 | `nl_regional_ecmwf_only` | Candidate — ECMWF only, no PV or satellite |
-| `nl_regional_48h_pv_ecmwf` | Candidate — 48 h range ECMWF |
-| `nl_regional_pv_ecmwf_mo_sat` | Candidate — ECMWF + Met Office + satellite |
-| `nl_regional_pv_ecmwf_sat` | Candidate — ECMWF + satellite |
-| `nl_regional_mo_only` | Candidate — Met Office only, no PV or satellite |
 
 ## Scorecard
 

@@ -89,7 +89,10 @@ async def test_get_blend_weights_all_fail(blend_config: BlendConfig):
 async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConfig):
     """Verify intraday blending is applied on top of the day-ahead blend."""
     config = blend_config.model_copy(
-        update={"intraday_candidate_models": ["fake_intraday"]},
+        update={
+            "day_ahead_candidate_models": ["nl_regional_ecmwf_only", "fake_day_ahead"],
+            "intraday_candidate_models": ["fake_intraday"],
+        },
     )
 
     t0 = pd.Timestamp("2024-06-01 12:00", tz="UTC")
@@ -104,7 +107,7 @@ async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConf
     df_mae = pd.DataFrame(
         {
             "nl_regional_ecmwf_only": 5.0,
-            "nl_regional_48h_pv_ecmwf": [
+            "fake_day_ahead": [
                 5.0 if horizon <= pd.Timedelta(hours=8) else 2.0
                 for horizon in horizons
             ],
@@ -122,7 +125,7 @@ async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConf
     ) as mock_fetch:
         mock_fetch.return_value = {
             "nl_regional_ecmwf_only": t0,
-            "nl_regional_48h_pv_ecmwf": t0,
+            "fake_day_ahead": t0,
             "fake_intraday": t0,
         }
         weights_df = await get_blend_weights(
@@ -139,7 +142,7 @@ async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConf
         assert (
             weights_df.loc[
                 "2024-06-01 19:45:00+00:00",
-                "nl_regional_48h_pv_ecmwf",
+                "fake_day_ahead",
             ]
             == pytest.approx(0.5)
         )
@@ -147,7 +150,7 @@ async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConf
         assert (
             weights_df.loc[
                 "2024-06-01 20:15:00+00:00",
-                "nl_regional_48h_pv_ecmwf",
+                "fake_day_ahead",
             ]
             == pytest.approx(1.0)
         )
@@ -211,14 +214,14 @@ async def test_get_blend_weights_ignores_models_without_a_run(blend_config: Blen
     t0 = pd.Timestamp("2024-06-01 12:00", tz="UTC")
     horizons = pd.timedelta_range(start="15min", end="36h", freq="15min")
     df_mae = pd.DataFrame(
-        {"nl_regional_ecmwf_only": 1.0, "nl_regional_48h_pv_ecmwf": 2.0},
+        {"nl_regional_ecmwf_only": 1.0, "fake_day_ahead": 2.0},
         index=horizons,
     )
 
     with patch(
         "site_forecast_app.blend.weights.fetch_latest_nl_init_times", new_callable=AsyncMock,
     ) as mock_fetch:
-        mock_fetch.return_value = {"nl_regional_48h_pv_ecmwf": t0}
+        mock_fetch.return_value = {"fake_day_ahead": t0}
 
         weights_df = await get_blend_weights(
             t0=t0,
@@ -226,8 +229,10 @@ async def test_get_blend_weights_ignores_models_without_a_run(blend_config: Blen
             df_mae=df_mae,
             max_horizon=pd.Timedelta("36h"),
             client=AsyncMock(),
-            config=blend_config,
+            config=blend_config.model_copy(
+                update={"day_ahead_candidate_models": list(df_mae.columns)},
+            ),
         )
 
-    assert list(weights_df.columns) == ["nl_regional_48h_pv_ecmwf"]
-    assert (weights_df["nl_regional_48h_pv_ecmwf"] == 1.0).all()
+    assert list(weights_df.columns) == ["fake_day_ahead"]
+    assert (weights_df["fake_day_ahead"] == 1.0).all()
