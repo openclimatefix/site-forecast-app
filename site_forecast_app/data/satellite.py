@@ -94,7 +94,9 @@ def satellite_scale_minmax(ds: xr.Dataset) -> xr.Dataset:
                 -2.4184198,
                 199.57048,
                 198.95093,
-            ])
+            ],
+            dtype=np.float32,
+    )
     max_vals = np.array(
             [
                 69.60857,
@@ -108,16 +110,18 @@ def satellite_scale_minmax(ds: xr.Dataset) -> xr.Dataset:
                 101.34922,
                 249.91806,
                 286.96323,
-            ])
+            ],
+            dtype=np.float32,
+    )
 
     # Create DataArrays for min and max with the 'variable' dimension
     min_da = xr.DataArray(min_vals, coords={"variable": channels}, dims=["variable"])
     max_da = xr.DataArray(max_vals, coords={"variable": channels}, dims=["variable"])
 
     # Apply scaling
-    scaled_ds = (ds - min_da) / (max_da - min_da)
+    scaled_ds = (ds.astype(np.float32) - min_da) / (max_da - min_da)
     scaled_ds = scaled_ds.clip(min=0, max=1)  # Ensure values are within [0, 1]
-    return scaled_ds
+    return scaled_ds.astype(np.float32)
 
 
 def download_satellite_data(local_satellite_path: str,
@@ -188,6 +192,15 @@ def download_satellite_data(local_satellite_path: str,
             times = ds.time.values
             log.info(f"Satellite data timestamps: {times}, before resampling to 5 min")
 
+            ds = ds.chunk(
+                chunks={
+                    "time": -1,
+                    "y_geostationary": len(ds.y_geostationary) // 4,
+                    "x_geostationary": len(ds.x_geostationary) // 4,
+                    "variable": 1,
+                },
+            )
+
             # resample satellite data to 5 minutely data
             dense_times = pd.date_range(ds.time.values.min(), ds.time.values.max(), freq="5min")
             ds = ds.interp(time=dense_times, method="linear", assume_sorted=True)
@@ -202,7 +215,8 @@ def download_satellite_data(local_satellite_path: str,
             log.info(f"Scaling satellite data by {scale_factor} to be between 0 and 1")
 
             if scale_factor != 1:
-                ds = ds / scale_factor
+                ds = ds / np.float32(scale_factor)
+            ds = ds.astype(np.float32)
         elif scaling_method == "minmax":
             log.info("Scaling satellite data to [0,1] range via min-max scaling")
             # scale the dataset to min-max
@@ -232,7 +246,7 @@ def download_satellite_data(local_satellite_path: str,
         ds = ds.chunk(chunks={"time": len(ds.time),
                               "y_geostationary": len(ds.y_geostationary)//4,
                               "x_geostationary": len(ds.x_geostationary)//4,
-                              "variable": len(ds.variable)})
+                              "variable": 1})
         ds.to_zarr(local_satellite_path, mode="a")
 
 

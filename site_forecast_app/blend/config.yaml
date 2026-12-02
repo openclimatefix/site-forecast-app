@@ -9,9 +9,7 @@ blends:
     # The one with the longest delay-adjusted horizon is the backup.
     # The optimiser will pick the single best other one to blend against it.
     day_ahead_candidate_models:
-      - nl_regional_da_ecmwf_mo
       - nl_regional_da_ecmwf
-      - nl_regional_da_mo
 
     intraday_candidate_models: 
       - nl_regional_intra_ecmwf_mo_sat_pv
