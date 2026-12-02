@@ -10,21 +10,17 @@ blends:
     # The one with the longest delay-adjusted horizon is the backup.
     # The optimiser will pick the single best other one to blend against it.
     day_ahead_candidate_models:
+      - nl_regional_ecmwf_only
+
+    intraday_candidate_models:
       - nl_regional_48h_pv_ecmwf
       - nl_regional_pv_ecmwf_mo_sat
       - nl_regional_pv_ecmwf_sat
-      - nl_regional_ecmwf_only
       - nl_regional_mo_only
-
-    intraday_candidate_models: []
 
     # Candidate models for regional blends (subset of national candidates).
     regional_candidate_models:
-      - nl_regional_48h_pv_ecmwf
-      - nl_regional_pv_ecmwf_mo_sat
-      - nl_regional_pv_ecmwf_sat
       - nl_regional_ecmwf_only
-      - nl_regional_mo_only
 
     # ------------------------------------------------------------------ #
     # Blending parameters                                                  #
