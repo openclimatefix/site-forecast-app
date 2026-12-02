@@ -50,7 +50,7 @@ def open_satellite_data(s3_icechunk_path: str, region: str) -> xr.Dataset | None
             ds
             .sortby("time")
             .drop_duplicates("time", keep="last")
-            .sel(time=slice(t0 - pd.Timedelta(hours=2), None))
+            .sel(time=slice(t0 - pd.Timedelta(hours=1.5), None))
         )
 
         log.info(f"Satellite data timestamps: {ds.time.values}, now loading")
