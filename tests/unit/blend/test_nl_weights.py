@@ -88,7 +88,12 @@ async def test_get_blend_weights_all_fail(blend_config: BlendConfig):
 @pytest.mark.asyncio
 async def test_get_blend_weights_intraday_then_day_ahead(blend_config: BlendConfig):
     """Verify intraday blending is applied on top of the day-ahead blend."""
-    config = blend_config
+    config = blend_config.model_copy(
+        update={
+            "day_ahead_candidate_models": ["nl_regional_da_ecmwf", "nl_regional_da_ecmwf_mo"],
+            "intraday_candidate_models": ["nl_regional_intra_ecmwf_mo_sat_pv"],
+        },
+    )
 
     t0 = pd.Timestamp("2024-06-01 12:00", tz="UTC")
     max_horizon = pd.Timedelta("36h")
@@ -229,7 +234,9 @@ async def test_get_blend_weights_ignores_models_without_a_run(blend_config: Blen
             df_mae=df_mae,
             max_horizon=pd.Timedelta("36h"),
             client=AsyncMock(),
-            config=blend_config,
+            config=blend_config.model_copy(
+                update={"day_ahead_candidate_models": list(df_mae.columns)},
+            ),
         )
 
     assert list(weights_df.columns) == ["nl_regional_da_ecmwf_mo"]
@@ -245,7 +252,9 @@ async def test_get_blend_weights_with_model_suffix(blend_config: BlendConfig):
         {"nl_regional_da_ecmwf_mo": 1.0, "nl_regional_da_mo": 2.0},
         index=horizons,
     )
-    config = blend_config.model_copy(update={"model_suffix": "_pia"})
+    config = blend_config.model_copy(
+        update={"model_suffix": "_pia", "day_ahead_candidate_models": list(df_mae.columns)},
+    )
 
     with patch(
         "site_forecast_app.blend.weights.fetch_latest_nl_init_times", new_callable=AsyncMock,
